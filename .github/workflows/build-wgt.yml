@@ -33,8 +33,18 @@ jobs:
           /tmp/tizen-cli.bin --accept-license "$HOME/tizen-studio"
           ls -la "$HOME/tizen-studio/tools/ide/bin/tizen"
 
-      - name: Generate Certificate, Profile & Package WGT
+      - name: Restore Author Certificate & Package WGT
+        env:
+          AUTHOR_P12_BASE64: ${{ secrets.MANIFLIX_TIZEN_AUTHOR_P12_B64 }}
+          AUTHOR_PASSWORD: ${{ secrets.MANIFLIX_TIZEN_AUTHOR_PASSWORD }}
         run: |
+          set -euo pipefail
+          test -n "$AUTHOR_P12_BASE64" || { echo "Missing MANIFLIX_TIZEN_AUTHOR_P12_B64"; exit 1; }
+          test -n "$AUTHOR_PASSWORD" || { echo "Missing MANIFLIX_TIZEN_AUTHOR_PASSWORD"; exit 1; }
+          AUTHOR_P12=$(mktemp --suffix=.p12)
+          trap 'rm -f "$AUTHOR_P12"' EXIT
+          export AUTHOR_P12
+          printf '%s' "$AUTHOR_P12_BASE64" | base64 -d > "$AUTHOR_P12"
           rm -rf /tmp/wgt-src dist
           mkdir -p /tmp/wgt-src dist
           cp config.xml icon.png index.html /tmp/wgt-src/
@@ -47,9 +57,7 @@ jobs:
             export DBUS_SESSION_BUS_ADDRESS
 
             TIZEN="$HOME/tizen-studio/tools/ide/bin/tizen"
-            "$TIZEN" certificate -a ManiFlixTizen -p "ManiFlix2026" -c VN -s HCM -ct HCM -o ManiFlix -u Dev -n Maniakov -e admin@maniakov.bond -f maniflix_author
-            ls -la "$HOME/tizen-studio-data/keystore/author/"
-            "$TIZEN" security-profiles add -n ManiFlixProfile -a "$HOME/tizen-studio-data/keystore/author/maniflix_author.p12" -p "ManiFlix2026"
+            "$TIZEN" security-profiles add -n ManiFlixProfile -a "$AUTHOR_P12" -p "$AUTHOR_PASSWORD"
             "$TIZEN" cli-config "profiles.path=$HOME/tizen-studio-data/profile/profiles.xml"
             "$TIZEN" cli-config "default.profiles.path=$HOME/tizen-studio-data/profile/profiles.xml" || true
             if ! "$TIZEN" package -t wgt -s ManiFlixProfile -o "$PWD/dist" -- /tmp/wgt-src; then
@@ -68,6 +76,9 @@ jobs:
       - name: Verify WGT contents and signatures
         run: |
           python3 - << 'EOF'
+          import base64
+          import hashlib
+          import xml.etree.ElementTree as ET
           import zipfile
           path = "dist/ManiFlix-Tizen.wgt"
           with zipfile.ZipFile(path, "r") as zf:
@@ -80,6 +91,12 @@ jobs:
               assert "js/hls.min.js" in names, "Missing js/hls.min.js"
               assert "css/tv.css" in names, "Missing css/tv.css"
               assert "js/app.js" in names, "Missing js/app.js"
+              signature = ET.fromstring(zf.read("author-signature.xml"))
+              cert = signature.find(".//{http://www.w3.org/2000/09/xmldsig#}X509Certificate")
+              if cert is None or not cert.text:
+                  raise SystemExit("Missing Tizen author certificate")
+              digest = hashlib.sha256(base64.b64decode(cert.text)).hexdigest()
+              assert digest == "e839266e8f6b04efc55ac812665eb3d67bce080f7828f63b3bf82b9b3eb54c90", "Tizen author does not match v2.0.3"
           EOF
 
       - name: Upload WGT artifact
@@ -88,16 +105,15 @@ jobs:
           name: ManiFlix-Tizen-wgt
           path: dist/ManiFlix-Tizen.wgt
 
-      - name: Publish GitHub Release v2.0.3
+      - name: Publish GitHub Release v2.0.4
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.3
-          name: ManiFlix Samsung Tizen TV v2.0.3
+          tag_name: v2.0.4
+          name: ManiFlix Samsung Tizen TV v2.0.4
           make_latest: true
           files: dist/ManiFlix-Tizen.wgt
           body: |
-            ManiFlix v2.0.3 cho Samsung Smart TV (Tizen OS 4.0 - 8.0), tự động chuyển máy chủ dự phòng & phát HLS mượt mà.
-            - Bổ sung tự động chuyển máy chủ dự phòng (`Server #1 -> Server #2 -> Server #3`) khi luồng phát gặp lỗi hoặc máy chủ bận, giữ nguyên thời gian đang xem.
-            - Đồng bộ giao diện máy chủ & phát HLS đa phụ đề ổn định trên Samsung Tizen TV.
+            ManiFlix v2.0.4 cho Samsung Smart TV.
+            - Giảm cập nhật giao diện trình phát và giải phóng video ngay khi đóng.
             - Package ID: `ManiFlixTV.ManiFlix`
             - Tệp cài đặt: `ManiFlix-Tizen.wgt` (đã ký author & distributor signature)
