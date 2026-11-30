@@ -96,7 +96,7 @@ jobs:
               if cert is None or not cert.text:
                   raise SystemExit("Missing Tizen author certificate")
               digest = hashlib.sha256(base64.b64decode(cert.text)).hexdigest()
-              assert digest == "e839266e8f6b04efc55ac812665eb3d67bce080f7828f63b3bf82b9b3eb54c90", "Tizen author does not match v2.0.3"
+              assert digest == "e4a1f138d513f8c3cce35549df1115840d0ac32636d6d2e1736aa72881e53e6a", "Unexpected Tizen release signer"
           EOF
 
       - name: Upload WGT artifact
@@ -114,6 +114,7 @@ jobs:
           files: dist/ManiFlix-Tizen.wgt
           body: |
             ManiFlix v2.0.4 cho Samsung Smart TV.
+            - Bản này dùng chứng chỉ tác giả mới. Nếu đã cài v2.0.3, hãy lưu dữ liệu cần giữ trước khi gỡ và cài lại. Một số TV Samsung yêu cầu chứng chỉ phân phối dành cho thiết bị.
             - Giảm cập nhật giao diện trình phát và giải phóng video ngay khi đóng.
             - Package ID: `ManiFlixTV.ManiFlix`
             - Tệp cài đặt: `ManiFlix-Tizen.wgt` (đã ký author & distributor signature)
