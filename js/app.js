@@ -962,9 +962,9 @@
         '</div>';
       }
 
-      if (state.history.length > 0) {
+      const histSlice = state.history.filter(visibleLibraryItem).slice(0, 14);
+      if (histSlice.length > 0) {
         html += '<div class="section-hdr"><h3 class="section-title">Tiếp tục xem</h3></div><div class="rail">';
-        const histSlice = state.history.slice(0, 14);
         for (let i = 0; i < histSlice.length; i++) {
           const h = histSlice[i];
           const pct = h.duration > 1 ? Math.min(100, Math.round((h.currentTime || 0) / h.duration * 100)) : 0;
@@ -1231,9 +1231,11 @@
   }
 
   function renderLibrary() {
+    const history = state.history.filter(visibleLibraryItem);
+    const favorites = state.favorites.filter(visibleLibraryItem);
     const segs = [
-      ['history', 'Đang xem (' + state.history.length + ')'],
-      ['favorites', 'Đã lưu (' + state.favorites.length + ')'],
+      ['history', 'Đang xem (' + history.length + ')'],
+      ['favorites', 'Đã lưu (' + favorites.length + ')'],
       ['blocked', 'Đã ẩn (' + state.blocked.length + ')']
     ];
     let html = '<div class="seg-tabs">' + segs.map((pair) =>
@@ -1241,8 +1243,8 @@
     ).join('') + '</div>';
 
     if (state.librarySeg === 'history') {
-      if (!state.history.length) return html + '<div class="glass-box">Chưa có phim đang xem.</div>';
-      html += state.history.map((h) => {
+      if (!history.length) return html + '<div class="glass-box">Chưa có phim đang xem.</div>';
+      html += history.map((h) => {
         const pct = h.duration > 1 ? Math.min(100, Math.round((h.currentTime || 0) / h.duration * 100)) : 0;
         return '<div class="hist-row">' +
           '<button class="hist-main tv-focus" data-slug="' + esc(h.slug) + '" data-focus-key="histrow:' + esc(h.slug) + '" tabindex="-1">' +
@@ -1258,8 +1260,8 @@
       }).join('');
     } else if (state.librarySeg === 'favorites') {
       if (!state.user) return html + '<div class="glass-box">Đăng nhập để đồng bộ và xem tủ phim đã lưu. <button class="btn-accent tv-focus" id="btnLibLogin" data-focus-key="lib:login" tabindex="-1" style="margin-left:14px">Đăng nhập</button></div>';
-      if (!state.favorites.length) return html + '<div class="glass-box">Chưa có phim đã lưu.</div>';
-      html += '<div class="movie-grid">' + state.favorites.map((f) => movieCardHtml({
+      if (!favorites.length) return html + '<div class="glass-box">Chưa có phim đã lưu.</div>';
+      html += '<div class="movie-grid">' + favorites.map((f) => movieCardHtml({
         slug: f.slug,
         name: f.name || f.slug,
         poster_url: f.poster,
@@ -1508,6 +1510,57 @@
     }
   }
 
+  const secretPreference = 'maniflix_secret_mode';
+  let secretEnabled = localStorage.getItem(secretPreference) === '1';
+  let secretItems = null;
+  let secretRequest = 0;
+  let secretPage = 1;
+  let secretTotalPages = 1;
+  let secretError = false;
+
+  function visibleLibraryItem(item) {
+    return secretEnabled || !(item.isSecret || /^bm-[a-z0-9]/i.test(String(item.slug || '')));
+  }
+
+  function renderSecretCatalog() {
+    const pageButton = (page, label) =>
+      '<button class="seg-btn tv-focus" data-secret-page="' + page +
+      '" data-focus-key="secret:page:' + page + '" tabindex="-1">' + label + '</button>';
+    if (secretError) return '<div class="glass-box">Không thể tải danh mục. ' + pageButton(secretPage, 'Thử lại') + '</div>';
+    if (!secretItems) return '<div class="glass-box">Đang tải…</div>';
+    const content = secretItems.length
+      ? '<div class="movie-grid">' + secretItems.map(item => movieCardHtml(item, 'secret')).join('') + '</div>'
+      : '<div class="glass-box">Chưa có nội dung.</div>';
+    if (secretTotalPages < 2) return content;
+    return content + '<div class="seg-tabs">' +
+      (secretPage > 1 ? pageButton(secretPage - 1, 'Trang trước') : '') +
+      '<span>Trang ' + secretPage + ' / ' + secretTotalPages + '</span>' +
+      (secretPage < secretTotalPages ? pageButton(secretPage + 1, 'Trang sau') : '') + '</div>';
+  }
+
+  async function loadSecretCatalog(page = 1) {
+    if (!secretEnabled) return;
+    const request = ++secretRequest;
+    secretPage = page;
+    secretError = false;
+    secretItems = null;
+    render();
+    try {
+      const data = await api('/api/secret/movies?page=' + page);
+      if (request !== secretRequest || !secretEnabled) return;
+      if (!data || !Array.isArray(data.items)) throw new Error('Invalid catalogue response');
+      secretItems = data.items;
+      secretTotalPages = Math.max(1, parseInt(data.pagination && data.pagination.totalPages, 10) || 1);
+    } catch (e) {
+      if (request !== secretRequest || !secretEnabled) return;
+      secretError = true;
+    }
+    if (state.tab === 'secret' && !state.detailSlug) {
+      render();
+      focusFirstInMain() || focusByKey('nav:secret');
+    }
+  }
+
   function renderSettings() {
     if (state.settingsSubPage === 'theme') return renderThemeSubPage();
 
@@ -1531,6 +1584,7 @@
 
       '<div class="settings-section">' +
         '<div class="settings-label">Giao diện & Chẩn đoán</div>' +
+        '<button class="s-row tv-focus" id="btnSecretMode" data-focus-key="set:secret" tabindex="-1" aria-pressed="' + secretEnabled + '">Bí mật <span>' + (secretEnabled ? 'Bật' : 'Tắt') + '</span></button>' +
         '<div class="settings-card">' +
           '<button class="s-row tv-focus" id="btnToggleUltraSmooth" data-focus-key="set:ultrasmooth" tabindex="-1">' +
             '<div>' +
@@ -2573,6 +2627,10 @@
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === state.tab);
+      if (btn.dataset.tab === 'secret') {
+        btn.hidden = !secretEnabled;
+        btn.style.display = secretEnabled ? '' : 'none';
+      }
     });
 
     const mc = document.getElementById('mainContent');
@@ -2584,6 +2642,8 @@
       mc.innerHTML = renderSearch();
     } else if (state.tab === 'library') {
       mc.innerHTML = renderLibrary();
+    } else if (state.tab === 'secret') {
+      mc.innerHTML = renderSecretCatalog();
     } else if (state.tab === 'monitor') {
       mc.innerHTML = renderMonitorPage();
     } else {
@@ -2600,6 +2660,18 @@
   }
 
   function bindSearchInputEvents() {
+    document.querySelectorAll('[data-secret-page]').forEach(button => {
+      button.onclick = () => loadSecretCatalog(Number(button.dataset.secretPage));
+    });
+    const secretToggle = document.getElementById('btnSecretMode');
+    if (secretToggle) secretToggle.onclick = () => {
+      secretEnabled = !secretEnabled;
+      localStorage.setItem(secretPreference, secretEnabled ? '1' : '0');
+      secretRequest++;
+      secretItems = null;
+      state.lastFocusKey = 'set:secret';
+      render();
+    };
     const sInput = document.getElementById('searchInput');
     if (sInput) {
       sInput.oninput = (e) => {
@@ -2845,6 +2917,7 @@
   }
 
   function switchTab(tab) {
+    if (tab === "secret" && !secretEnabled) return;
     if (state.player) state.player.close();
     const modal = document.getElementById('modalRoot');
     if (modal) modal.innerHTML = '';
@@ -2854,6 +2927,7 @@
     if (tab !== 'settings') state.settingsSubPage = 'main';
     state.lastFocusKey = 'nav:' + tab;
     render();
+    if (tab === 'secret' && !secretItems) loadSecretCatalog();
     if (tab === 'monitor' && !state.monitor.testing) {
       runTvSpeedtest();
       focusByKey('mon:run');
