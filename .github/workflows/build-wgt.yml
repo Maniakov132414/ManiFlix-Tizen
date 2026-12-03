@@ -106,6 +106,7 @@ jobs:
           path: dist/ManiFlix-Tizen.wgt
 
       - name: Publish GitHub Release v2.0.4
+        if: github.ref_name == 'main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.0.4
