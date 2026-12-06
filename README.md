@@ -1,6 +1,6 @@
 # ManiFlix for Samsung Tizen Smart TV
 
-Ứng dụng Smart TV (`ManiFlixTV.ManiFlix` `v3.2.0`) dành cho Samsung Smart TV chạy **Tizen OS 4.0 – 8.0**, đóng gói chuẩn `.wgt` ký chứng chỉ bằng **Tizen Studio CLI** trên GitHub Actions.
+Ứng dụng Smart TV (`ManiFlixTV.ManiFlix` `v3.2.1`) dành cho Samsung Smart TV chạy **Tizen OS 4.0 – 8.0**, đóng gói chuẩn `.wgt` ký chứng chỉ bằng **Tizen Studio CLI** trên GitHub Actions.
 
 ## Tính năng chính
 - **Tương tác phim & Thông báo**: Hỗ trợ Thích (Like), xem Bình luận trên trang chi tiết phim và hiển thị thông báo hệ thống khi khởi động ứng dụng.
