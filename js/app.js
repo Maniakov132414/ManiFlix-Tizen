@@ -1,10 +1,35 @@
 (() => {
   'use strict';
 
+  // Legacy Sony Linux / Opera / VEWD browser compatibility polyfills
+  if (typeof Element !== 'undefined') {
+    if (!Element.prototype.matches) {
+      Element.prototype.matches = Element.prototype.msMatchesSelector || Element.prototype.webkitMatchesSelector || function (s) {
+        const list = (this.document || this.ownerDocument).querySelectorAll(s);
+        let i = list.length;
+        while (--i >= 0 && list.item(i) !== this) {}
+        return i > -1;
+      };
+    }
+    if (!Element.prototype.closest) {
+      Element.prototype.closest = function (s) {
+        let el = this;
+        do {
+          if (el.matches && el.matches(s)) return el;
+          el = el.parentElement || el.parentNode;
+        } while (el !== null && el.nodeType === 1);
+        return null;
+      };
+    }
+  }
+  if (typeof NodeList !== 'undefined' && !NodeList.prototype.forEach) {
+    NodeList.prototype.forEach = Array.prototype.forEach;
+  }
+
   const API_BASE = 'https://phim.maniakov.bond';
   const CF_DOWN = 'https://speed.cloudflare.com/__down';
   const CF_UP = 'https://speed.cloudflare.com/__up';
-  const APP_VERSION = '3.0.5';
+  const APP_VERSION = '3.1.0';
   const APP_PKG_ID = 'ManiFlixTV.ManiFlix';
   const TV_VERSION_ENDPOINT = '/api/tizen/version';
   const TV_DOWNLOAD_URL = 'https://phim.maniakov.bond/download/tizen';
@@ -201,6 +226,12 @@
       uiLang: 'vi',
       defaultSubLang: 'vi',
       langOnboarded: false,
+      subScale: 100,
+      subColor: '#ffffff',
+      subStyle: 'outline',
+      subWeight: 700,
+      subPos: 'mid',
+      volBoost: 100,
       aspectMode: 'fit',
       aspectZoom: 100,
       aspectScaleX: 100,
@@ -419,6 +450,31 @@
       fetchOpts.body = JSON.stringify(o.json);
     }
     const url = path.indexOf('http') === 0 ? path : API_BASE + path;
+    if (typeof fetch !== 'function') {
+      return new Promise((resolve, reject) => {
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.open((fetchOpts.method || 'GET').toUpperCase(), url, true);
+          Object.keys(headers).forEach((k) => xhr.setRequestHeader(k, headers[k]));
+          xhr.onreadystatechange = () => {
+            if (xhr.readyState !== 4) return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                resolve(JSON.parse(xhr.responseText || '{}'));
+              } catch (err) {
+                reject(err);
+              }
+            } else {
+              reject(new Error('HTTP ' + xhr.status + ': ' + String(xhr.responseText || '').slice(0, 120)));
+            }
+          };
+          xhr.onerror = () => reject(new Error('Network error'));
+          xhr.send(fetchOpts.body || null);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
     const res = await fetch(url, fetchOpts);
     if (!res.ok) {
       const txt = await res.text();
@@ -977,7 +1033,7 @@
     const favBtn = heroCard.querySelector('[data-fav-slug]');
     if (favBtn) {
       favBtn.setAttribute('data-fav-slug', hero.slug);
-      favBtn.innerHTML = svgIcon(favActive ? 'check' : 'plus', 18) + '<span>' + (favActive ? 'Đã lưu' : 'Tủ phim') + '</span>';
+      favBtn.innerHTML = svgIcon(favActive ? 'check' : 'plus', 18) + '<span>' + (favActive ? tr('Đã lưu', 'Saved') : tr('Tủ phim', 'My List')) + '</span>';
     }
 
     const dots = document.querySelectorAll('#heroNavRow .hero-dot');
@@ -1014,9 +1070,9 @@
             '<h2 class="hero-title">' + esc(ht.primary || hero.name) + '</h2>' +
             '<div class="hero-sub">' + esc(ht.secondaryWithYear) + '</div>' +
             '<div class="hero-actions">' +
-              '<button class="btn-accent tv-focus" data-play-direct="' + esc(hero.slug) + '" data-focus-key="hero:play" tabindex="-1">' + svgIcon('play', 18) + '<span>Xem ngay</span></button>' +
-              '<button class="btn-glass tv-focus" data-open-slug="' + esc(hero.slug) + '" data-focus-key="hero:detail" tabindex="-1">' + svgIcon('info', 18) + '<span>Chi tiết</span></button>' +
-              '<button class="btn-glass tv-focus" data-fav-slug="' + esc(hero.slug) + '" data-focus-key="hero:fav" tabindex="-1">' + svgIcon(favActive ? 'check' : 'plus', 18) + '<span>' + (favActive ? 'Đã lưu' : 'Tủ phim') + '</span></button>' +
+              '<button class="btn-accent tv-focus" data-play-direct="' + esc(hero.slug) + '" data-focus-key="hero:play" tabindex="-1">' + svgIcon('play', 18) + '<span>' + tr('Xem ngay', 'Watch Now') + '</span></button>' +
+              '<button class="btn-glass tv-focus" data-open-slug="' + esc(hero.slug) + '" data-focus-key="hero:detail" tabindex="-1">' + svgIcon('info', 18) + '<span>' + tr('Chi tiết', 'Details') + '</span></button>' +
+              '<button class="btn-glass tv-focus" data-fav-slug="' + esc(hero.slug) + '" data-focus-key="hero:fav" tabindex="-1">' + svgIcon(favActive ? 'check' : 'plus', 18) + '<span>' + (favActive ? tr('Đã lưu', 'Saved') : tr('Tủ phim', 'My List')) + '</span></button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1029,17 +1085,18 @@
 
       const histSlice = state.history.filter(visibleLibraryItem).slice(0, 14);
       if (histSlice.length > 0) {
-        html += '<div class="section-hdr"><h3 class="section-title">Tiếp tục xem</h3></div><div class="rail">';
+        html += '<div class="section-hdr"><h3 class="section-title">' + tr('Tiếp tục xem', 'Continue Watching') + '</h3></div><div class="rail">';
         for (let i = 0; i < histSlice.length; i++) {
           const h = histSlice[i];
           const pct = h.duration > 1 ? Math.min(100, Math.round((h.currentTime || 0) / h.duration * 100)) : 0;
+          const ht = getDisplayTitles(h);
           html += '<button class="movie-card tv-focus" data-slug="' + esc(h.slug) + '" data-focus-key="hist:' + esc(h.slug) + '" tabindex="-1">' +
             '<div class="poster-wrap">' +
               '<img width="210" height="315" decoding="async" loading="lazy" src="' + esc(resolveImg(h.poster) || IMG_FALLBACK_SVG) + '" alt="" />' +
               '<span class="poster-badge">' + esc(h.episodeName || 'Tập 1') + '</span>' +
             '</div>' +
-            '<div class="movie-name">' + esc(h.name || h.slug) + '</div>' +
-            '<div class="movie-meta">Đã xem ' + pct + '%</div>' +
+            '<div class="movie-name">' + esc(ht.primary || h.name || h.slug) + '</div>' +
+            '<div class="movie-meta">' + tr('Đã xem ', 'Watched ') + pct + '%</div>' +
           '</button>';
         }
         html += '</div>';
@@ -1672,7 +1729,9 @@ async function confirmSecretMode() {
     secretItems = null;
     render();
     try {
-      const data = await api('/api/secret/movies?filters=0&page=' + page + (secretFilter ? '&genre=' + encodeURIComponent(secretFilter) : ''));
+      const [kind, slug] = secretFilter.split(':');
+      const query = slug && ['genre', 'country'].includes(kind) ? '&' + kind + '=' + encodeURIComponent(slug) : '';
+      const data = await api('/api/secret/movies?filters=0&page=' + page + query);
       if (request !== secretRequest || !secretEnabled) return;
       if (!data || !Array.isArray(data.items)) throw new Error('Invalid catalogue response');
       secretItems = data.items;
@@ -1747,12 +1806,32 @@ async function confirmSecretMode() {
             '<span>' + tr('Phụ đề mặc định', 'Default Subtitle') + '</span>' +
             '<span class="pill-toggle on">' + (state.prefs.defaultSubLang === 'en' ? 'English' : (state.prefs.defaultSubLang === 'off' ? tr('Tắt', 'Off') : 'Tiếng Việt')) + '</span>' +
           '</button>' +
+          '<button class="s-row tv-focus" id="btnCycleSubScale" data-focus-key="set:subscale" tabindex="-1">' +
+            '<span>Kích thước chữ phụ đề</span>' +
+            '<span class="pill-toggle on">' + (state.prefs.subScale || 100) + '%</span>' +
+          '</button>' +
+          '<button class="s-row tv-focus" id="btnCycleSubColor" data-focus-key="set:subcolor" tabindex="-1">' +
+            '<span>Màu chữ phụ đề</span>' +
+            '<span class="pill-toggle on" style="color:' + esc(state.prefs.subColor || '#ffffff') + '">' + ({ '#ffffff': 'Trắng', '#ffe066': 'Vàng rạp', '#7dd3fc': 'Cyan', '#cbd5e1': 'Xám dịu', '#fda4af': 'Hồng nhạt' }[(state.prefs.subColor || '#ffffff').toLowerCase()] || 'Tuỳ chỉnh') + '</span>' +
+          '</button>' +
+          '<button class="s-row tv-focus" id="btnCycleSubStyle" data-focus-key="set:substyle" tabindex="-1">' +
+            '<span>Kiểu nền &amp; độ đậm phụ đề</span>' +
+            '<span class="pill-toggle on">' + ({ outline: 'Viền đen', shadow: 'Bóng mềm', box55: 'Hộp mờ', box85: 'Hộp đậm' }[state.prefs.subStyle || 'outline'] || 'Viền đen') + ' · ' + (Number(state.prefs.subWeight) === 400 ? 'Thường' : 'Đậm') + '</span>' +
+          '</button>' +
+          '<button class="s-row tv-focus" id="btnCycleSubPos" data-focus-key="set:subpos" tabindex="-1">' +
+            '<span>Vị trí phụ đề dọc</span>' +
+            '<span class="pill-toggle on">' + ({ low: 'Thấp', mid: 'Chuẩn', high: 'Cao' }[state.prefs.subPos || 'mid'] || 'Chuẩn') + '</span>' +
+          '</button>' +
         '</div>' +
       '</div>' +
 
       '<div class="settings-section">' +
         '<div class="settings-label">' + tr('Trình phát TV', 'TV Player') + '</div>' +
         '<div class="settings-card">' +
+          '<button class="s-row tv-focus" id="btnCycleTvVolBoost" data-focus-key="set:volboost" tabindex="-1">' +
+            '<div><div>Khuếch đại âm lượng (Audio Boost)</div><div class="s-sub">Tăng âm lượng từ 100% lên đến 300% kèm chống rè loa</div></div>' +
+            '<span class="pill-toggle on">' + (state.prefs.volBoost || 100) + '%</span>' +
+          '</button>' +
           '<button class="s-row tv-focus" id="btnToggleAutoAds" data-focus-key="set:autoads" tabindex="-1">' +
             '<span>Tự cắt đoạn quảng cáo (TheIntroDB)</span>' +
             '<span class="pill-toggle ' + (state.prefs.autoCutAds ? 'on' : '') + '">' + (state.prefs.autoCutAds ? 'BẬT' : 'TẮT') + '</span>' +
@@ -1933,6 +2012,7 @@ async function confirmSecretMode() {
             '<button class="tb-btn tv-focus" id="btnPlayerQuality" data-focus-key="player:quality" tabindex="-1">Chất lượng: Tự động</button>' +
             '<button class="tb-btn tv-focus" id="btnPlayerSpeed" data-focus-key="player:speed" tabindex="-1">Tốc độ: 1x</button>' +
             '<button class="tb-btn tv-focus" id="btnPlayerAspect" data-focus-key="player:aspect" tabindex="-1">Tỉ lệ: ' + esc(aspectSummary()) + '</button>' +
+            '<button class="tb-btn tv-focus" id="btnPlayerVolBoost" data-focus-key="player:volboost" tabindex="-1">Âm: ' + (state.prefs.volBoost || 100) + '%</button>' +
             '<button class="tb-btn tv-focus" id="btnFailover" data-focus-key="player:failover" tabindex="-1">Đổi nguồn</button>' +
           '</div>' +
         '</div>' +
@@ -1948,6 +2028,84 @@ async function confirmSecretMode() {
     const drawer = document.getElementById('playerDrawer');
     const aspectModal = document.getElementById('playerAspectModal');
     const osd = document.getElementById('seekOsd');
+
+    function applyTvSubStyleAndCues() {
+      const sc = Math.max(60, Math.min(200, Number(state.prefs.subScale) || 100));
+      const col = state.prefs.subColor || '#ffffff';
+      const st = state.prefs.subStyle || 'outline';
+      const wt = Number(state.prefs.subWeight) === 400 ? '400' : '700';
+      const pos = state.prefs.subPos || 'mid';
+      const bgVal = st === 'box85' ? 'rgba(0,0,0,0.85)' : (st === 'box55' ? 'rgba(0,0,0,0.55)' : 'transparent');
+      const shVal = st === 'outline'
+        ? '0 0 4px #000, 0 1px 3px #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000'
+        : '0 2px 6px rgba(0,0,0,0.95)';
+      stage.style.setProperty('--mf-tv-sub-scale', String(sc / 100));
+      stage.style.setProperty('--mf-tv-sub-color', col);
+      stage.style.setProperty('--mf-tv-sub-bg', bgVal);
+      stage.style.setProperty('--mf-tv-sub-shadow', shVal);
+      stage.style.setProperty('--mf-tv-sub-weight', wt);
+      try {
+        const cueLine = pos === 'low' ? -1 : (pos === 'high' ? -4 : -2);
+        if (video && video.textTracks) {
+          for (let i = 0; i < video.textTracks.length; i++) {
+            const tt = video.textTracks[i];
+            if (tt && tt.cues) {
+              for (let j = 0; j < tt.cues.length; j++) { try { tt.cues[j].line = cueLine; } catch (e) {} }
+            }
+            if (tt && !tt._mfTvLineHook) {
+              tt._mfTvLineHook = true;
+              tt.addEventListener('cuechange', () => {
+                const lp = state.prefs.subPos === 'low' ? -1 : (state.prefs.subPos === 'high' ? -4 : -2);
+                if (tt.cues) for (let k = 0; k < tt.cues.length; k++) { try { tt.cues[k].line = lp; } catch (e) {} }
+              });
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    let tvAudioCtx = null;
+    let tvAudioChain = null;
+    function applyTvVolBoost() {
+      const pct = Math.max(100, Math.min(300, Number(state.prefs.volBoost) || 100));
+      const vBtn = document.getElementById('btnPlayerVolBoost');
+      if (vBtn) vBtn.textContent = 'Âm: ' + pct + '%';
+      const factor = pct / 100;
+      if (!tvAudioChain) {
+        if (factor <= 1.001) return;
+        const sUrl = video.currentSrc || video.src || '';
+        let sameOrig = true;
+        try {
+          if (sUrl && !sUrl.startsWith('/') && !sUrl.startsWith('blob:')) {
+            sameOrig = new URL(sUrl, window.location.origin).origin === window.location.origin;
+          }
+        } catch (e) { sameOrig = false; }
+        if (!sameOrig) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          tvAudioCtx = new AC();
+          if (tvAudioCtx.state === 'suspended') tvAudioCtx.resume().catch(() => {});
+          const src = tvAudioCtx.createMediaElementSource(video);
+          const gainNode = tvAudioCtx.createGain();
+          const comp = tvAudioCtx.createDynamicsCompressor();
+          comp.threshold.value = -6;
+          comp.knee.value = 12;
+          comp.ratio.value = 12;
+          comp.attack.value = 0.003;
+          comp.release.value = 0.15;
+          gainNode.gain.value = factor;
+          src.connect(gainNode);
+          gainNode.connect(comp);
+          comp.connect(tvAudioCtx.destination);
+          tvAudioChain = { gainNode, comp };
+        } catch (e) {}
+      } else {
+        if (tvAudioCtx && tvAudioCtx.state === 'suspended') tvAudioCtx.resume().catch(() => {});
+        tvAudioChain.gainNode.gain.value = factor;
+      }
+    }
+    applyTvSubStyleAndCues();
 
     function applyPlayerAspect() {
       const entry = aspects.find((a) => a[0] === aspectMode) || aspects[0];
@@ -2021,11 +2179,12 @@ async function confirmSecretMode() {
       const box = document.getElementById('scrubMarkers');
       const dur = video.duration || 0;
       if (!box || !dur || !markers.length) return;
+      box.style.pointerEvents = 'none';
       box.innerHTML = markers.map((mk) => {
         const startPct = Math.max(0, Math.min(100, (mk.start / dur) * 100));
         const end = mk.openEnd ? dur : Math.min(dur, mk.end);
         const widthPct = Math.max(0.6, ((end - mk.start) / dur) * 100);
-        return '<div class="player-marker-tick" style="left:' + startPct + '%;width:' + widthPct + '%"></div>';
+        return '<div class="player-marker-tick" style="left:' + startPct + '%;width:' + widthPct + '%;pointer-events:none"></div>';
       }).join('');
     }
 
@@ -2134,6 +2293,9 @@ async function confirmSecretMode() {
       const lbl = document.getElementById('playerSourceLbl');
       if (lbl) lbl.textContent = 'Nguồn: ' + label;
       if (hls) { hls.destroy(); hls = null; }
+      if (tvAudioCtx && typeof tvAudioCtx.close === 'function') { try { tvAudioCtx.close(); } catch (e) {} }
+      tvAudioCtx = null;
+      tvAudioChain = null;
       levels = [];
       currentLevel = -1;
       updateQualityButton();
@@ -2193,6 +2355,9 @@ async function confirmSecretMode() {
               if (tryTvAutoFailover()) return;
               if (!isVs && !isBackendVirtual && video.canPlayType('application/vnd.apple.mpegurl')) {
                 if (hls) { hls.destroy(); hls = null; }
+      if (tvAudioCtx && typeof tvAudioCtx.close === 'function') { try { tvAudioCtx.close(); } catch (e) {} }
+      tvAudioCtx = null;
+      tvAudioChain = null;
                 video.src = rawUrl;
               } else {
                 toast('Không thể phát luồng hiện tại, thử chọn server khác');
@@ -2282,6 +2447,9 @@ async function confirmSecretMode() {
       window.removeEventListener('mouseup', finishTvScrub);
       saveProgress(true);
       if (hls) { hls.destroy(); hls = null; }
+      if (tvAudioCtx && typeof tvAudioCtx.close === 'function') { try { tvAudioCtx.close(); } catch (e) {} }
+      tvAudioCtx = null;
+      tvAudioChain = null;
       video.onerror = null;
       video.onpause = null;
       video.ontimeupdate = null;
@@ -2403,6 +2571,18 @@ async function confirmSecretMode() {
       aspectModal.classList.remove('hidden');
       showHud(false);
       renderAspectModal();
+    };
+    const btnVolBoost = document.getElementById('btnPlayerVolBoost');
+    if (btnVolBoost) btnVolBoost.onclick = () => {
+      const steps = [100, 125, 150, 200, 250, 300];
+      const cur = Number(state.prefs.volBoost) || 100;
+      const idx = steps.indexOf(cur);
+      const next = steps[(idx >= 0 ? idx + 1 : 0) % steps.length];
+      state.prefs.volBoost = next;
+      savePrefs();
+      applyTvVolBoost();
+      toast('Âm lượng: ' + next + '%');
+      showHud(true);
     };
     document.getElementById('btnPlayerSpeed').onclick = () => {
       speedIdx = (speedIdx + 1) % speeds.length;
@@ -2605,6 +2785,8 @@ async function confirmSecretMode() {
     video.onplay = () => {
       const btn = document.getElementById('btnPlayPause');
       if (btn) btn.innerHTML = svgIcon('pause', 18) + '<span>Tạm dừng</span>';
+      applyTvSubStyleAndCues();
+      applyTvVolBoost();
       showHud(true);
       evaluateSkipMarkers(false);
     };
@@ -2925,6 +3107,7 @@ async function confirmSecretMode() {
       secretEnabled = !secretEnabled;
       localStorage.setItem(secretPreference, secretEnabled ? '1' : '0');
       secretRequest++;
+      secretFilter = '';
       secretItems = null;
       state.lastFocusKey = 'set:secret';
       render();
@@ -3127,6 +3310,54 @@ async function confirmSecretMode() {
         render();
         return;
       }
+      if (target.id === 'btnCycleSubScale') {
+        const vals = [80, 100, 120, 140, 170, 200, 60];
+        const cur = Number(state.prefs.subScale) || 100;
+        const idx = vals.indexOf(cur);
+        state.prefs.subScale = vals[(idx >= 0 ? idx + 1 : 0) % vals.length];
+        savePrefs();
+        render();
+        return;
+      }
+      if (target.id === 'btnCycleSubColor') {
+        const cols = ['#ffffff', '#ffe066', '#7dd3fc', '#cbd5e1', '#fda4af'];
+        const idx = cols.indexOf((state.prefs.subColor || '#ffffff').toLowerCase());
+        state.prefs.subColor = cols[(idx >= 0 ? idx + 1 : 0) % cols.length];
+        savePrefs();
+        render();
+        return;
+      }
+      if (target.id === 'btnCycleSubStyle') {
+        const combos = [
+          ['outline', 700], ['shadow', 700], ['box55', 700], ['box85', 700],
+          ['outline', 400], ['box55', 400]
+        ];
+        const curS = state.prefs.subStyle || 'outline';
+        const curW = Number(state.prefs.subWeight) === 400 ? 400 : 700;
+        const idx = combos.findIndex((c) => c[0] === curS && c[1] === curW);
+        const next = combos[(idx >= 0 ? idx + 1 : 0) % combos.length];
+        state.prefs.subStyle = next[0];
+        state.prefs.subWeight = next[1];
+        savePrefs();
+        render();
+        return;
+      }
+      if (target.id === 'btnCycleSubPos') {
+        const pos = ['mid', 'high', 'low'];
+        const idx = pos.indexOf(state.prefs.subPos || 'mid');
+        state.prefs.subPos = pos[(idx >= 0 ? idx + 1 : 0) % pos.length];
+        savePrefs();
+        render();
+        return;
+      }
+      if (target.id === 'btnCycleTvVolBoost') {
+        const vols = [100, 125, 150, 200, 250, 300];
+        const idx = vols.indexOf(Number(state.prefs.volBoost) || 100);
+        state.prefs.volBoost = vols[(idx >= 0 ? idx + 1 : 0) % vols.length];
+        savePrefs();
+        render();
+        return;
+      }
       if (target.id === 'btnToggleAutoAds') { state.prefs.autoCutAds = !state.prefs.autoCutAds; savePrefs(); render(); return; }
       if (target.id === 'btnCycleIntroSkip') {
         const order = ['button', 'auto', 'off'];
@@ -3150,7 +3381,13 @@ async function confirmSecretMode() {
           ultraSmooth: true,
           autoCutAds: true,
           introSkip: 'button',
-          autoNext: true
+          autoNext: true,
+          subScale: 100,
+          subColor: '#ffffff',
+          subStyle: 'outline',
+          subWeight: 700,
+          subPos: 'mid',
+          volBoost: 100
         });
         savePrefs();
         toast('Đã đặt lại mặc định Editorial Noir');

@@ -393,7 +393,7 @@ body:not(.ultra-smooth) .tv-focus {
 
 .btn-accent {
   border: 2px solid var(--accent);
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--accent);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.28);
   color: var(--accent-ink, #ffffff);
@@ -405,8 +405,8 @@ body:not(.ultra-smooth) .tv-focus {
 
 .btn-glass {
   border: 2px solid rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
   color: #ffffff;
   padding: 13px 22px;
@@ -988,6 +988,15 @@ body:not(.ultra-smooth) .tv-focus {
 .player-stage.aspect-16x9 video { width: 100%; height: 100%; object-fit: fill; }
 .player-stage.aspect-4x3 video { width: 75%; height: 100%; object-fit: fill; }
 .player-stage.aspect-21x9 video { width: 100%; height: 78%; object-fit: fill; }
+
+.player-stage video::cue {
+  background: var(--mf-tv-sub-bg, transparent);
+  color: var(--mf-tv-sub-color, #ffffff);
+  text-shadow: var(--mf-tv-sub-shadow, 0 0 4px #000, 0 1px 2px #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000);
+  font-size: calc(clamp(18px, 2.5vw, 34px) * var(--mf-tv-sub-scale, 1));
+  font-weight: var(--mf-tv-sub-weight, 700);
+  line-height: 1.38;
+}
 
 .player-aspect-backdrop {
   position: absolute;
