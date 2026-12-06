@@ -1,8 +1,9 @@
 # ManiFlix for Samsung Tizen Smart TV
 
-Ứng dụng Smart TV (`ManiFlixTV.ManiFlix` `v3.1.0`) dành cho Samsung Smart TV chạy **Tizen OS 4.0 – 8.0**, đóng gói chuẩn `.wgt` ký chứng chỉ bằng **Tizen Studio CLI** trên GitHub Actions.
+Ứng dụng Smart TV (`ManiFlixTV.ManiFlix` `v3.2.0`) dành cho Samsung Smart TV chạy **Tizen OS 4.0 – 8.0**, đóng gói chuẩn `.wgt` ký chứng chỉ bằng **Tizen Studio CLI** trên GitHub Actions.
 
 ## Tính năng chính
+- **Tương tác phim & Thông báo**: Hỗ trợ Thích (Like), xem Bình luận trên trang chi tiết phim và hiển thị thông báo hệ thống khi khởi động ứng dụng.
 - **Siêu mượt 60fps trên TV**: Tối ưu GPU `translate3d`, `contain: layout paint`, cập nhật DOM cục bộ (`updateHeroInPlace`, nối thẻ trực tiếp khi tải thêm), loại bỏ hoàn toàn CSS blur/mask-image nặng, hỗ trợ bật/tắt **Chế độ Siêu Mượt TV**.
 - **Điều khiển Remote Samsung đầy đủ**: Đăng ký phím Media (`MediaPlayPause`, `MediaPlay`, `MediaPause`, `MediaStop`, `MediaFastForward`, `MediaRewind`, `MediaTrackPrevious`, `MediaTrackNext`) và 4 phím Màu (`Red/Green/Yellow/Blue`), hỗ trợ phím **Return (`10009`)**, **Play/Pause (`10252`)**, **Exit (`10182`)** và **IME Done/Cancel (`65376`/`65385`)**.
 - **Bàn phím ảo D-Pad & Tìm kiếm nhanh**: Tìm kiếm theo tên phim hoặc chủ đề bằng Remote TV mà không cần bàn phím ngoài.
