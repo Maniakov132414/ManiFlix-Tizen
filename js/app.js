@@ -4,7 +4,7 @@
   const API_BASE = 'https://phim.maniakov.bond';
   const CF_DOWN = 'https://speed.cloudflare.com/__down';
   const CF_UP = 'https://speed.cloudflare.com/__up';
-  const APP_VERSION = '3.0.3';
+  const APP_VERSION = '3.0.5';
   const APP_PKG_ID = 'ManiFlixTV.ManiFlix';
   const TV_VERSION_ENDPOINT = '/api/tizen/version';
   const TV_DOWNLOAD_URL = 'https://phim.maniakov.bond/download/tizen';
@@ -25,20 +25,70 @@
   ];
 
   const THEME_PRESETS = [
-    { id: 'crimson_violet', name: 'ManiFlix Mặc Định', mode: 'dark', accent: '#e11d48', bg: '#0b0f19', surface: '#0f172a' },
-    { id: 'netflix_oled', name: 'Rạp Đen OLED', mode: 'oled', accent: '#e50914', bg: '#050507', surface: '#0d0d12' },
-    { id: 'midnight_indigo', name: 'Đêm Xanh Indigo', mode: 'custom', accent: '#5e5ce6', bg: '#0b1020', surface: '#151c32' },
-    { id: 'emerald_aurora', name: 'Lục Bảo Cực Quang', mode: 'custom', accent: '#10b981', bg: '#06120f', surface: '#0b1d19' },
-    { id: 'cyber_rose', name: 'Cyberpunk Rose', mode: 'custom', accent: '#ff2d55', bg: '#140818', surface: '#221029' },
-    { id: 'pure_light', name: 'Trắng Tinh Khôi', mode: 'light', accent: '#e11d48', bg: '#f4f5f8', surface: '#ffffff' }
+    {
+      id: 'noir_obsidian',
+      name: 'Editorial Noir',
+      dark: { accent: '#e5482e', accent2: '#f25a40', bg: '#0a0a0c', surface: '#121216' },
+      light: { accent: '#d9381e', accent2: '#b91c1c', bg: '#f5f2eb', surface: '#ffffff' }
+    },
+    {
+      id: 'noir_crimson',
+      name: 'Noir Crimson',
+      dark: { accent: '#f43f5e', accent2: '#fb7185', bg: '#0b080b', surface: '#151015' },
+      light: { accent: '#e11d48', accent2: '#be123c', bg: '#fdf2f4', surface: '#ffffff' }
+    },
+    {
+      id: 'noir_oled',
+      name: 'Cinema OLED',
+      dark: { accent: '#f97316', accent2: '#fb923c', bg: '#000000', surface: '#0a0a0c' },
+      light: { accent: '#ea580c', accent2: '#c2410c', bg: '#fafaf9', surface: '#ffffff' }
+    },
+    {
+      id: 'noir_matcha',
+      name: 'Matcha Noir',
+      dark: { accent: '#34d399', accent2: '#10b981', bg: '#090e0b', surface: '#111a14' },
+      light: { accent: '#059669', accent2: '#047857', bg: '#f0f7f2', surface: '#ffffff' }
+    },
+    {
+      id: 'noir_indigo',
+      name: 'Midnight Noir',
+      dark: { accent: '#6366f1', accent2: '#818cf8', bg: '#090b12', surface: '#111522' },
+      light: { accent: '#4f46e5', accent2: '#4338ca', bg: '#f3f5fc', surface: '#ffffff' }
+    },
+    {
+      id: 'noir_backrooms',
+      name: 'Backrooms (Level 0)',
+      dark: { accent: '#d4b84a', accent2: '#a1862a', bg: '#15130b', surface: '#1f1c11' },
+      light: { accent: '#9e7614', accent2: '#7a5a0d', bg: '#e6dcad', surface: '#efe7c2' }
+    }
   ];
 
+  const LEGACY_PRESET_MAP = {
+    crimson_violet: { id: 'noir_obsidian', mode: 'dark' },
+    'apple-dark': { id: 'noir_obsidian', mode: 'dark' },
+    'webos-midnight': { id: 'noir_obsidian', mode: 'dark' },
+    'tizen-midnight': { id: 'noir_obsidian', mode: 'dark' },
+    netflix_oled: { id: 'noir_oled', mode: 'dark' },
+    midnight_indigo: { id: 'noir_indigo', mode: 'dark' },
+    emerald_aurora: { id: 'noir_matcha', mode: 'dark' },
+    cyber_rose: { id: 'noir_crimson', mode: 'dark' },
+    pure_light: { id: 'noir_obsidian', mode: 'light' }
+  };
+
+  function resolveNoirPresetPalette(presetId, mode) {
+    const mapped = LEGACY_PRESET_MAP[presetId];
+    const cleanId = mapped ? mapped.id : (presetId || 'noir_obsidian');
+    const cleanMode = mode === 'light' ? 'light' : 'dark';
+    const pr = THEME_PRESETS.find((x) => x.id === cleanId) || THEME_PRESETS[0];
+    return Object.assign({ id: pr.id, name: pr.name, mode: cleanMode }, pr[cleanMode] || pr.dark);
+  }
+
   const ACCENT_PRESETS = [
-    { id: 'crimson', name: 'Đỏ', hex: '#FA2D48' },
-    { id: 'amber', name: 'Cam', hex: '#FF6448' },
-    { id: 'sky', name: 'Xanh dương', hex: '#0A84FF' },
-    { id: 'violet', name: 'Tím', hex: '#5E5CE6' },
-    { id: 'emerald', name: 'Xanh lá', hex: '#30D158' }
+    { id: 'noir', name: 'Cam Đỏ', hex: '#e5482e' },
+    { id: 'crimson', name: 'Đỏ Crimson', hex: '#f43f5e' },
+    { id: 'amber', name: 'Vàng Backrooms', hex: '#d4b84a' },
+    { id: 'emerald', name: 'Matcha', hex: '#34d399' },
+    { id: 'indigo', name: 'Indigo', hex: '#6366f1' }
   ];
 
   const CATEGORIES = [
@@ -138,10 +188,11 @@
     blocked: safeJsonParse(localStorage.getItem('mf.blocked'), []),
     prefs: Object.assign({
       themeMode: 'dark',
-      presetId: 'tizen-midnight',
-      accent: '#FA2D48',
-      bg: '#0b0f19',
-      surface: '#151b2b',
+      presetId: 'noir_obsidian',
+      accent: '#e5482e',
+      accent2: '#f25a40',
+      bg: '#0a0a0c',
+      surface: '#121216',
       ambient: true,
       ultraSmooth: true,
       autoCutAds: true,
@@ -149,7 +200,11 @@
       autoNext: true,
       uiLang: 'vi',
       defaultSubLang: 'vi',
-      langOnboarded: false
+      langOnboarded: false,
+      aspectMode: 'fit',
+      aspectZoom: 100,
+      aspectScaleX: 100,
+      aspectScaleY: 100
     }, safeJsonParse(localStorage.getItem('mf.prefs'), {})),
     deviceInfo: {
       isTizen: false,
@@ -267,34 +322,54 @@
 
   function resolvedPalette() {
     const p = state.prefs;
-    let bg = p.bg;
-    let surface = p.surface;
-    const accent = p.accent || '#FA2D48';
-    if (p.themeMode === 'oled') { bg = '#000000'; surface = '#121216'; }
-    else if (p.themeMode === 'dark') { bg = '#0b0f19'; surface = '#151b2b'; }
-    else if (p.themeMode === 'light') { bg = '#F2F3F7'; surface = '#FFFFFF'; }
-    const isLight = hexLuminance(bg) > 0.55;
-    return { bg, surface, accent, isLight };
+    if (LEGACY_PRESET_MAP[p.presetId]) {
+      const m = LEGACY_PRESET_MAP[p.presetId];
+      const pal = resolveNoirPresetPalette(m.id, p.themeMode === 'light' ? 'light' : m.mode);
+      p.presetId = pal.id;
+      p.themeMode = pal.mode;
+      p.accent = pal.accent;
+      p.accent2 = pal.accent2;
+      p.bg = pal.bg;
+      p.surface = pal.surface;
+    }
+    const bg = p.bg || '#0a0a0c';
+    const surface = p.surface || '#121216';
+    const accent = p.accent || '#e5482e';
+    const isLight = hexLuminance(bg) > 0.55 || p.themeMode === 'light';
+    const accentInk = hexLuminance(accent) > 0.52 ? '#14120a' : '#ffffff';
+    return { bg, surface, accent, accentInk, isLight };
   }
 
   function applyTheme() {
     const pal = resolvedPalette();
     const root = document.documentElement.style;
     root.setProperty('--accent', pal.accent);
+    root.setProperty('--accent-ink', pal.accentInk);
     root.setProperty('--accent-soft', hexToRgba(pal.accent, 0.22));
     root.setProperty('--accent-border', hexToRgba(pal.accent, 0.6));
     root.setProperty('--bg', pal.bg);
     root.setProperty('--surface', pal.surface);
-    root.setProperty('--text-primary', pal.isLight ? '#161822' : '#FFFFFF');
-    root.setProperty('--text-secondary', pal.isLight ? '#5A6072' : '#A8B0C4');
-    root.setProperty('--card-fill', pal.isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.07)');
+    root.setProperty('--text-primary', pal.isLight ? '#161410' : '#f3efe6');
+    root.setProperty('--text-secondary', pal.isLight ? '#5c584f' : '#a8a49c');
+    root.setProperty('--card-fill', pal.isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)');
     root.setProperty('--card-stroke', pal.isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.13)');
-    root.setProperty('--sidebar-bg', pal.isLight ? 'rgba(242,243,247,0.96)' : 'rgba(13,18,30,0.96)');
+    root.setProperty('--sidebar-bg', pal.isLight ? 'rgba(244,240,232,0.95)' : 'rgba(14,14,18,0.95)');
     const amb = document.getElementById('ambientBackdrop');
     if (amb) amb.style.display = state.prefs.ambient ? 'block' : 'none';
     if (document.body) {
       document.body.classList.toggle('ultra-smooth', state.prefs.ultraSmooth !== false);
     }
+  }
+
+  function applyUserThemeConfig(tc) {
+    if (!tc || typeof tc !== 'object') return;
+    if (tc.accent) state.prefs.accent = tc.accent;
+    if (tc.accent2) state.prefs.accent2 = tc.accent2;
+    if (tc.bg) state.prefs.bg = tc.bg;
+    if (tc.surface) state.prefs.surface = tc.surface;
+    if (tc.presetId) state.prefs.presetId = tc.presetId;
+    state.prefs.themeMode = hexLuminance(state.prefs.bg) > 0.55 ? 'light' : 'dark';
+    savePrefs();
   }
 
   function savePrefs() {
@@ -379,12 +454,7 @@
       const me = await api('/api/auth/me');
       state.user = me.user || null;
       if (state.user && state.user.themeConfig) {
-        const tc = state.user.themeConfig;
-        if (tc.accent) state.prefs.accent = tc.accent;
-        if (tc.bg) state.prefs.bg = tc.bg;
-        if (tc.surface) state.prefs.surface = tc.surface;
-        if (tc.presetId) state.prefs.presetId = tc.presetId;
-        savePrefs();
+        applyUserThemeConfig(state.user.themeConfig);
       }
       await refreshLibrary();
     } catch (e) {
@@ -467,12 +537,7 @@
       if (data.user) {
         state.user = data.user;
         if (state.user.themeConfig) {
-          const tc = state.user.themeConfig;
-          if (tc.accent) state.prefs.accent = tc.accent;
-          if (tc.bg) state.prefs.bg = tc.bg;
-          if (tc.surface) state.prefs.surface = tc.surface;
-          if (tc.presetId) state.prefs.presetId = tc.presetId;
-          savePrefs();
+          applyUserThemeConfig(state.user.themeConfig);
         }
         if (Array.isArray(data.history)) {
           state.history = data.history;
@@ -1722,23 +1787,22 @@ async function confirmSecretMode() {
   function renderThemeSubPage() {
     const modes = [
       ['dark', 'Tối'],
-      ['oled', 'Đen OLED'],
-      ['light', 'Sáng'],
-      ['custom', 'Tuỳ chỉnh']
+      ['light', 'Sáng']
     ];
+    const isLight = state.prefs.themeMode === 'light' || hexLuminance(state.prefs.bg) > 0.55;
     return '<div class="settings-wrap">' +
       '<button class="detail-back tv-focus" data-subpage="main" data-focus-key="theme:back" tabindex="-1">' + svgIcon('back', 18) + '<span>Cài đặt</span></button>' +
       '<h2 style="margin:0 0 16px;font-size:28px">Giao diện & Chủ đề TV</h2>' +
 
       '<div class="glass-box">' +
-        '<div style="font-weight:700;margin-bottom:12px">Chế độ hiển thị</div>' +
+        '<div style="font-weight:700;margin-bottom:12px">Chế độ nền</div>' +
         '<div class="chips-row" style="margin:0">' +
-          modes.map((m) => '<button class="chip tv-focus ' + (state.prefs.themeMode === m[0] ? 'active' : '') + '" data-theme-mode="' + m[0] + '" data-focus-key="tmode:' + m[0] + '" tabindex="-1">' + m[1] + '</button>').join('') +
+          modes.map((m) => '<button class="chip tv-focus ' + ((m[0] === 'light') === isLight ? 'active' : '') + '" data-theme-mode="' + m[0] + '" data-focus-key="tmode:' + m[0] + '" tabindex="-1">' + m[1] + '</button>').join('') +
         '</div>' +
       '</div>' +
 
       '<div class="glass-box">' +
-        '<div style="font-weight:700;margin-bottom:12px">Bộ chủ đề gợi ý</div>' +
+        '<div style="font-weight:700;margin-bottom:12px">Bộ chủ đề Editorial Noir (6 bảng màu)</div>' +
         '<div class="chips-row" style="margin:0">' +
           THEME_PRESETS.map((pr) => '<button class="chip tv-focus ' + (state.prefs.presetId === pr.id ? 'active' : '') + '" data-preset="' + pr.id + '" data-focus-key="preset:' + pr.id + '" tabindex="-1">' + esc(pr.name) + '</button>').join('') +
         '</div>' +
@@ -1752,7 +1816,7 @@ async function confirmSecretMode() {
           '</div>' +
         '</div>' +
         '<button class="s-row tv-focus" id="btnToggleAmbient" data-focus-key="theme:ambient" tabindex="-1">' +
-          '<span>Ánh nền theo màu nhấn</span>' +
+          '<span>Ánh nền theo màu chủ đạo</span>' +
           '<span class="pill-toggle ' + (state.prefs.ambient ? 'on' : '') + '">' + (state.prefs.ambient ? 'BẬT' : 'TẮT') + '</span>' +
         '</button>' +
         (state.user ? '<button class="s-row tv-focus" id="btnSyncTheme" data-focus-key="theme:sync" tabindex="-1"><span style="display:inline-flex;align-items:center;color:var(--accent);font-weight:700">' + svgIcon('cloudUp', 18) + '<span style="margin-left:8px">Đồng bộ giao diện lên tài khoản</span></span></button>' : '') +
@@ -1801,6 +1865,7 @@ async function confirmSecretMode() {
     let hudTimer = null;
     let osdTimer = null;
     let drawerOpen = false;
+    let aspectOpen = false;
     let activeSkipObj = null;
     let resumeApplied = false;
     let levels = [];
@@ -1809,12 +1874,25 @@ async function confirmSecretMode() {
     let speedIdx = 1;
     const aspects = [
       ['fit', 'Gốc', ''],
+      ['fill', 'Tràn viền', 'aspect-fill'],
+      ['stretch', 'Kéo đầy', 'aspect-stretch'],
       ['16x9', '16:9', 'aspect-16x9'],
-      ['4x3', '4:3', 'aspect-4x3'],
       ['21x9', '21:9', 'aspect-21x9'],
-      ['fill', 'Tràn viền', 'aspect-fill']
+      ['4x3', '4:3', 'aspect-4x3'],
+      ['free', 'Tự do', '']
     ];
-    let aspectIdx = 0;
+    let aspectZoom = Number(state.prefs.aspectZoom) || 100;
+    let aspectScaleX = Number(state.prefs.aspectScaleX) || 100;
+    let aspectScaleY = Number(state.prefs.aspectScaleY) || 100;
+    let aspectMode = state.prefs.aspectMode || 'fit';
+
+    function aspectSummary() {
+      if (aspectMode === 'free' || aspectZoom !== 100 || aspectScaleX !== 100 || aspectScaleY !== 100) {
+        return 'Tự do ' + aspectZoom + '%';
+      }
+      const found = aspects.find((a) => a[0] === aspectMode);
+      return found ? found[1] : 'Gốc';
+    }
 
     root.innerHTML = '<div id="playerOverlay" class="player-overlay">' +
       '<div id="playerStage" class="player-stage">' +
@@ -1854,12 +1932,13 @@ async function confirmSecretMode() {
             '<button class="tb-btn tv-focus hidden" id="btnPlayerSub" style="display:none" data-focus-key="player:sub" tabindex="-1">Phụ đề: Tự động</button>' +
             '<button class="tb-btn tv-focus" id="btnPlayerQuality" data-focus-key="player:quality" tabindex="-1">Chất lượng: Tự động</button>' +
             '<button class="tb-btn tv-focus" id="btnPlayerSpeed" data-focus-key="player:speed" tabindex="-1">Tốc độ: 1x</button>' +
-            '<button class="tb-btn tv-focus" id="btnPlayerAspect" data-focus-key="player:aspect" tabindex="-1">Tỉ lệ: Gốc</button>' +
+            '<button class="tb-btn tv-focus" id="btnPlayerAspect" data-focus-key="player:aspect" tabindex="-1">Tỉ lệ: ' + esc(aspectSummary()) + '</button>' +
             '<button class="tb-btn tv-focus" id="btnFailover" data-focus-key="player:failover" tabindex="-1">Đổi nguồn</button>' +
           '</div>' +
         '</div>' +
       '</div>' +
       '<div id="playerDrawer" class="player-drawer hidden"></div>' +
+      '<div id="playerAspectModal" class="player-aspect-backdrop hidden"></div>' +
     '</div>';
 
     const overlay = document.getElementById('playerOverlay');
@@ -1867,13 +1946,33 @@ async function confirmSecretMode() {
     const stage = document.getElementById('playerStage');
     const skipBtn = document.getElementById('btnSkipMarker');
     const drawer = document.getElementById('playerDrawer');
+    const aspectModal = document.getElementById('playerAspectModal');
     const osd = document.getElementById('seekOsd');
+
+    function applyPlayerAspect() {
+      const entry = aspects.find((a) => a[0] === aspectMode) || aspects[0];
+      stage.className = 'player-stage ' + entry[2];
+      const effX = (Math.max(50, Math.min(200, aspectZoom)) / 100) * (Math.max(50, Math.min(200, aspectScaleX)) / 100);
+      const effY = (Math.max(50, Math.min(200, aspectZoom)) / 100) * (Math.max(50, Math.min(200, aspectScaleY)) / 100);
+      video.style.transformOrigin = 'center center';
+      video.style.transform = (Math.abs(effX - 1) > 0.001 || Math.abs(effY - 1) > 0.001)
+        ? ('scale(' + effX.toFixed(4) + ',' + effY.toFixed(4) + ')')
+        : '';
+      const btn = document.getElementById('btnPlayerAspect');
+      if (btn) btn.textContent = 'Tỉ lệ: ' + aspectSummary();
+      state.prefs.aspectMode = aspectMode;
+      state.prefs.aspectZoom = aspectZoom;
+      state.prefs.aspectScaleX = aspectScaleX;
+      state.prefs.aspectScaleY = aspectScaleY;
+      localStorage.setItem('mf.prefs', JSON.stringify(state.prefs));
+    }
+    applyPlayerAspect();
 
     function showHud(autoHide) {
       hudHidden = false;
       overlay.classList.remove('hud-hidden');
       clearTimeout(hudTimer);
-      if (autoHide !== false && !video.paused && !drawerOpen) {
+      if (autoHide !== false && !video.paused && !drawerOpen && !aspectOpen) {
         hudTimer = setTimeout(() => {
           hudHidden = true;
           overlay.classList.add('hud-hidden');
@@ -2228,11 +2327,82 @@ async function confirmSecretMode() {
     document.getElementById('btnPlayerDrawer').onclick = openDrawer;
     document.getElementById('btnPrevEp').onclick = prevEpisode;
     document.getElementById('btnNextEp').onclick = nextEpisode;
+    function renderAspectModal(focusKey) {
+      aspectModal.innerHTML = '<div class="player-aspect-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">' +
+          '<strong style="font-size:22px">Tỉ lệ &amp; Khung hình tự do</strong>' +
+          '<button class="tb-btn tv-focus" id="btnCloseAspectModal" data-focus-key="asp:close" tabindex="-1" style="margin:0">' + svgIcon('close', 18) + '</button>' +
+        '</div>' +
+        '<div class="chips-row" style="margin:0 0 14px;flex-wrap:wrap">' +
+          aspects.map((a) => '<button class="chip tv-focus ' + (aspectMode === a[0] ? 'active' : '') + '" data-asp-mode="' + a[0] + '" data-focus-key="asp:' + a[0] + '" tabindex="-1">' + esc(a[1]) + '</button>').join('') +
+        '</div>' +
+        '<div class="aspect-step-row"><span>Phóng to chung (Zoom)</span><div class="aspect-step-ctrls">' +
+          '<button class="tb-btn tv-focus" data-asp-k="zoom" data-asp-d="-5" data-focus-key="asp:zm" tabindex="-1" style="margin:0">-5%</button>' +
+          '<span class="aspect-step-val">' + aspectZoom + '%</span>' +
+          '<button class="tb-btn tv-focus" data-asp-k="zoom" data-asp-d="5" data-focus-key="asp:zp" tabindex="-1" style="margin:0">+5%</button>' +
+        '</div></div>' +
+        '<div class="aspect-step-row"><span>Kéo ngang (Rộng X)</span><div class="aspect-step-ctrls">' +
+          '<button class="tb-btn tv-focus" data-asp-k="scaleX" data-asp-d="-5" data-focus-key="asp:xm" tabindex="-1" style="margin:0">-5%</button>' +
+          '<span class="aspect-step-val">' + aspectScaleX + '%</span>' +
+          '<button class="tb-btn tv-focus" data-asp-k="scaleX" data-asp-d="5" data-focus-key="asp:xp" tabindex="-1" style="margin:0">+5%</button>' +
+        '</div></div>' +
+        '<div class="aspect-step-row"><span>Kéo dọc (Cao Y)</span><div class="aspect-step-ctrls">' +
+          '<button class="tb-btn tv-focus" data-asp-k="scaleY" data-asp-d="-5" data-focus-key="asp:ym" tabindex="-1" style="margin:0">-5%</button>' +
+          '<span class="aspect-step-val">' + aspectScaleY + '%</span>' +
+          '<button class="tb-btn tv-focus" data-asp-k="scaleY" data-asp-d="5" data-focus-key="asp:yp" tabindex="-1" style="margin:0">+5%</button>' +
+        '</div></div>' +
+        '<div style="display:flex;justify-content:flex-end;gap:12px;margin-top:14px">' +
+          '<button class="btn-glass tv-focus" id="btnAspReset" data-focus-key="asp:reset" tabindex="-1">Đặt lại 100%</button>' +
+          '<button class="btn-accent tv-focus" id="btnAspDone" data-focus-key="asp:done" tabindex="-1" style="margin:0">Xong</button>' +
+        '</div>' +
+      '</div>';
+      const closeAsp = () => {
+        aspectOpen = false;
+        aspectModal.classList.add('hidden');
+        aspectModal.innerHTML = '';
+        showHud(true);
+        focusByKey('player:aspect');
+      };
+      aspectModal.onclick = (e) => { if (e.target === aspectModal) closeAsp(); };
+      document.getElementById('btnCloseAspectModal').onclick = closeAsp;
+      document.getElementById('btnAspDone').onclick = closeAsp;
+      document.getElementById('btnAspReset').onclick = () => {
+        aspectMode = 'fit'; aspectZoom = 100; aspectScaleX = 100; aspectScaleY = 100;
+        applyPlayerAspect();
+        renderAspectModal('asp:reset');
+      };
+      aspectModal.querySelectorAll('[data-asp-mode]').forEach((b) => {
+        b.onclick = () => {
+          aspectMode = b.getAttribute('data-asp-mode') || 'fit';
+          if (aspectMode === 'fit' || aspectMode === 'fill' || aspectMode === 'stretch') {
+            aspectZoom = 100; aspectScaleX = 100; aspectScaleY = 100;
+          }
+          applyPlayerAspect();
+          renderAspectModal('asp:' + aspectMode);
+        };
+      });
+      aspectModal.querySelectorAll('[data-asp-k]').forEach((b) => {
+        b.onclick = () => {
+          const k = b.getAttribute('data-asp-k');
+          const d = parseInt(b.getAttribute('data-asp-d') || '0', 10);
+          if (k === 'zoom') aspectZoom = Math.max(50, Math.min(200, aspectZoom + d));
+          if (k === 'scaleX') aspectScaleX = Math.max(50, Math.min(200, aspectScaleX + d));
+          if (k === 'scaleY') aspectScaleY = Math.max(50, Math.min(200, aspectScaleY + d));
+          if (aspectMode === 'fit') aspectMode = 'free';
+          applyPlayerAspect();
+          renderAspectModal(b.getAttribute('data-focus-key'));
+        };
+      });
+      focusByKey(focusKey || ('asp:' + aspectMode));
+    }
+
     document.getElementById('btnPlayerAspect').onclick = () => {
-      aspectIdx = (aspectIdx + 1) % aspects.length;
-      stage.className = 'player-stage ' + aspects[aspectIdx][2];
-      document.getElementById('btnPlayerAspect').textContent = 'Tỉ lệ: ' + aspects[aspectIdx][1];
-      showHud(true);
+      aspectOpen = true;
+      drawerOpen = false;
+      drawer.classList.add('hidden');
+      aspectModal.classList.remove('hidden');
+      showHud(false);
+      renderAspectModal();
     };
     document.getElementById('btnPlayerSpeed').onclick = () => {
       speedIdx = (speedIdx + 1) % speeds.length;
@@ -2487,6 +2657,16 @@ async function confirmSecretMode() {
     state.player = {
       isHudHidden: () => hudHidden,
       isDrawerOpen: () => drawerOpen,
+      isAspectOpen: () => aspectOpen,
+      closeAspectModal: () => {
+        aspectOpen = false;
+        if (aspectModal) {
+          aspectModal.classList.add('hidden');
+          aspectModal.innerHTML = '';
+        }
+        showHud(true);
+        focusByKey('player:aspect');
+      },
       hasActiveSkip: () => Boolean(activeSkipObj),
       triggerSkip: () => { if (skipBtn && !skipBtn.classList.contains('hidden')) skipBtn.click(); },
       closeDrawer: () => {
@@ -2662,6 +2842,9 @@ async function confirmSecretMode() {
               state.token = r.token;
               state.user = r.user;
               localStorage.setItem('mf.token', r.token);
+              if (state.user && state.user.themeConfig) {
+                applyUserThemeConfig(state.user.themeConfig);
+              }
               await refreshLibrary();
               updateAccountUI();
               closeModal();
@@ -2955,32 +3138,69 @@ async function confirmSecretMode() {
       }
       if (target.id === 'btnToggleAutoNext') { state.prefs.autoNext = !state.prefs.autoNext; savePrefs(); render(); return; }
       if (target.id === 'btnResetPrefs') {
-        state.prefs = { themeMode: 'dark', presetId: 'tizen-midnight', accent: '#FA2D48', bg: '#0b0f19', surface: '#151b2b', ambient: true, ultraSmooth: true, autoCutAds: true, introSkip: 'button', autoNext: true };
+        const defPal = resolveNoirPresetPalette('noir_obsidian', 'dark');
+        state.prefs = Object.assign({}, state.prefs, {
+          themeMode: 'dark',
+          presetId: defPal.id,
+          accent: defPal.accent,
+          accent2: defPal.accent2,
+          bg: defPal.bg,
+          surface: defPal.surface,
+          ambient: true,
+          ultraSmooth: true,
+          autoCutAds: true,
+          introSkip: 'button',
+          autoNext: true
+        });
         savePrefs();
-        toast('Đã đặt lại mặc định');
+        toast('Đã đặt lại mặc định Editorial Noir');
         render();
         return;
       }
 
-      if (target.dataset.themeMode) { state.prefs.themeMode = target.dataset.themeMode; savePrefs(); render(); return; }
-      if (target.dataset.preset) {
-        const pr = THEME_PRESETS.find((p) => p.id === target.dataset.preset);
-        if (!pr) return;
-        state.prefs.presetId = pr.id;
-        state.prefs.themeMode = pr.mode;
-        state.prefs.accent = pr.accent;
-        state.prefs.bg = pr.bg;
-        state.prefs.surface = pr.surface;
+      if (target.dataset.themeMode) {
+        const pal = resolveNoirPresetPalette(state.prefs.presetId, target.dataset.themeMode);
+        state.prefs.themeMode = pal.mode;
+        state.prefs.presetId = pal.id;
+        state.prefs.accent = pal.accent;
+        state.prefs.accent2 = pal.accent2;
+        state.prefs.bg = pal.bg;
+        state.prefs.surface = pal.surface;
         savePrefs();
         render();
         return;
       }
-      if (target.dataset.accent) { state.prefs.accent = target.dataset.accent; savePrefs(); render(); return; }
+      if (target.dataset.preset) {
+        const pal = resolveNoirPresetPalette(target.dataset.preset, state.prefs.themeMode);
+        state.prefs.presetId = pal.id;
+        state.prefs.themeMode = pal.mode;
+        state.prefs.accent = pal.accent;
+        state.prefs.accent2 = pal.accent2;
+        state.prefs.bg = pal.bg;
+        state.prefs.surface = pal.surface;
+        savePrefs();
+        render();
+        return;
+      }
+      if (target.dataset.accent) {
+        state.prefs.accent = target.dataset.accent;
+        state.prefs.accent2 = target.dataset.accent;
+        savePrefs();
+        render();
+        return;
+      }
       if (target.id === 'btnToggleAmbient') { state.prefs.ambient = !state.prefs.ambient; savePrefs(); render(); return; }
       if (target.id === 'btnSyncTheme') {
+        const payload = {
+          presetId: state.prefs.presetId,
+          accent: state.prefs.accent,
+          accent2: state.prefs.accent2 || state.prefs.accent,
+          bg: state.prefs.bg,
+          surface: state.prefs.surface
+        };
         api('/api/user/theme', {
           method: 'POST',
-          json: { presetId: state.prefs.presetId, accent: state.prefs.accent, bg: state.prefs.bg, surface: state.prefs.surface }
+          json: Object.assign({ themeConfig: payload }, payload)
         }).then(() => toast('Đã đồng bộ giao diện lên tài khoản'))
           .catch(() => toast('Lỗi đồng bộ giao diện'));
         return;
@@ -3024,7 +3244,9 @@ async function confirmSecretMode() {
       return;
     }
     if (state.player) {
-      if (state.player.isDrawerOpen()) {
+      if (state.player.isAspectOpen && state.player.isAspectOpen()) {
+        state.player.closeAspectModal();
+      } else if (state.player.isDrawerOpen()) {
         state.player.closeDrawer();
       } else {
         state.player.close();
@@ -3063,6 +3285,7 @@ async function confirmSecretMode() {
   /* O(1) Indexed + 2D Spatial Focus Navigation Engine (Zero Reflow Scrolling) */
   function getFocusContainer() {
     if (state.player) {
+      if (state.player.isAspectOpen && state.player.isAspectOpen()) return document.getElementById('playerAspectModal');
       if (state.player.isDrawerOpen()) return document.getElementById('playerDrawer');
       return document.getElementById('playerOverlay');
     }
@@ -3178,7 +3401,7 @@ async function confirmSecretMode() {
     }
 
     // 2. Horizontal containers
-    const hWrap = cur.closest('.rail, .chips-row, .kbd-row, .detail-actions, .hero-actions, .hero-nav-row, .player-btn-group, .swatch-row, .seg-tabs');
+    const hWrap = cur.closest('.rail, .chips-row, .kbd-row, .detail-actions, .hero-actions, .hero-nav-row, .player-btn-group, .swatch-row, .seg-tabs, .aspect-step-ctrls');
     if (hWrap && (dir === 'left' || dir === 'right')) {
       const items = getFocusables(hWrap);
       const idx = items.indexOf(cur);
@@ -3416,7 +3639,7 @@ async function confirmSecretMode() {
         return;
       }
 
-      if (!state.player.isDrawerOpen()) {
+      if (!state.player.isDrawerOpen() && !(state.player.isAspectOpen && state.player.isAspectOpen())) {
         if (state.player.isHudHidden()) {
           if (code === 37) { e.preventDefault(); state.player.seekBy(-15); return; }
           if (code === 39) { e.preventDefault(); state.player.seekBy(15); return; }
