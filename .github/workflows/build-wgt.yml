@@ -105,18 +105,18 @@ jobs:
           name: ManiFlix-Tizen-wgt
           path: dist/ManiFlix-Tizen.wgt
 
-      - name: Publish GitHub Release v3.2.1
+      - name: Publish GitHub Release v3.3.0
         if: github.ref_name == 'main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.2.1
-          name: ManiFlix Samsung Tizen TV v3.2.1
+          tag_name: v3.3.0
+          name: ManiFlix Samsung Tizen TV v3.3.0
           make_latest: true
           files: dist/ManiFlix-Tizen.wgt
           body: |
-            ManiFlix v3.2.1 cho Samsung Smart TV (Build 321).
-            - Tối ưu phát luồng trực tiếp (Direct Stream), giảm độ trễ khi mở phim.
-            - Đồng bộ bảng 18 màu chữ phụ đề kèm nhãn tiếng Việt đầy đủ trong Cài đặt.
-            - Thêm tuỳ chọn Phông chữ phụ đề (8 phông chữ, tải CSS phông theo nhu cầu cho trình duyệt TV).
+            ManiFlix v3.3.0 cho Samsung Smart TV (Build 330).
+            - Cập nhật biểu tượng ứng dụng 3D mặc định mới sắc nét trên màn hình TV.
+            - Hỗ trợ Chủ đề & Biểu tượng theo mùa đồng bộ từ máy chủ: đổi logo thanh bên tự động, hiển thị lời chúc lễ hội & hàng phim đề xuất theo mùa điều hướng mượt bằng D-Pad.
+            - Thêm tuỳ chọn bật/tắt Chủ đề theo mùa trong Cài đặt (lưu cục bộ, không làm chậm khởi động khi ngoại tuyến).
             - Package ID: `ManiFlixTV.ManiFlix`
             - Tệp cài đặt: `ManiFlix-Tizen.wgt` (đã ký author & distributor signature)
