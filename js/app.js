@@ -29,8 +29,8 @@
   const API_BASE = 'https://phim.maniakov.bond';
   const CF_DOWN = 'https://speed.cloudflare.com/__down';
   const CF_UP = 'https://speed.cloudflare.com/__up';
-  const APP_VERSION = '3.5.0';
-  const APP_BUILD = 350;
+  const APP_VERSION = '3.6.0';
+  const APP_BUILD = 366;
   const APP_PKG_ID = 'ManiFlixTV.ManiFlix';
   const TV_VERSION_ENDPOINT = '/api/tizen/version';
   const TV_DOWNLOAD_URL = 'https://phim.maniakov.bond/download/tizen';
