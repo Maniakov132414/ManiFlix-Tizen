@@ -2,7 +2,7 @@ name: Build Tizen WGT
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, preview/track-visual ]
   workflow_dispatch:
 
 permissions:
@@ -90,7 +90,7 @@ jobs:
               assert not missing, f"Missing required WGT entries: {missing}"
               assert "js/hls.min.js" in names, "Missing js/hls.min.js"
               assert "css/tv.css" in names, "Missing css/tv.css"
-              assert "js/app.js" in names, "Missing js/app.js"
+              assert "js/Music.html" in names and "js/app.js" in names, "Missing js/app.js"
               signature = ET.fromstring(zf.read("author-signature.xml"))
               cert = signature.find(".//{http://www.w3.org/2000/09/xmldsig#}X509Certificate")
               if cert is None or not cert.text:
